@@ -11,11 +11,11 @@ carry a JSON body with `name` and `message`.
 | `GET /v0/inboxes/{inbox_id}/messages/{message_id}` | The full message, including `text`, `html`, `headers` and `references` |
 | `GET /v0/inboxes/{inbox_id}/threads` | `{count, limit, threads[], next_page_token?}`, by last activity |
 | `GET /v0/inboxes/{inbox_id}/threads/{thread_id}` | One thread with its `messages[]`, oldest first |
-| `GET …/messages/{message_id}/raw` | `{message_id, size, download_url, expires_at}`. Received messages only; a sent message is a `404` |
-| `GET …/messages/{message_id}/attachments/{attachment_id}` | The same, plus `filename`, `content_type`, `content_disposition`, `content_id` |
+| `GET /v0/inboxes/{inbox_id}/messages/{message_id}/raw` | `{message_id, size, download_url, expires_at}`. Received messages only; a sent message is a `404` |
+| `GET /v0/inboxes/{inbox_id}/messages/{message_id}/attachments/{attachment_id}` | The same, plus `filename`, `content_type`, `content_disposition`, `content_id` |
 | `PATCH /v0/inboxes/{inbox_id}/messages/{message_id}` | `{message_id, labels}` |
 | `POST /v0/inboxes/{inbox_id}/messages/send` | `{message_id, thread_id}` once queued |
-| `POST …/messages/{message_id}/reply` | The same, in the original's thread |
+| `POST /v0/inboxes/{inbox_id}/messages/{message_id}/reply` | The same, in the original's thread |
 
 ## Downloads
 
@@ -58,7 +58,7 @@ its messages regardless of labels.
 
 ## Sending
 
-`POST …/messages/send` takes `to`, `cc`, `bcc` (an address or a list), `subject`, `text` and/or
+`POST /v0/inboxes/{inbox_id}/messages/send` takes `to`, `cc`, `bcc` (an address or a list), `subject`, `text` and/or
 `html`, and optionally `reply_to`, `labels`, `headers` and `attachments`. Each attachment gives
 either `content` (base64) or `url`.
 
@@ -85,7 +85,7 @@ Send an `Idempotency-Key` header:
 
 ### Replies
 
-`…/reply` takes the same body plus `reply_all`. It fills in the thread, `In-Reply-To`,
+`POST /v0/inboxes/{inbox_id}/messages/{message_id}/reply` takes the same body plus `reply_all`. It fills in the thread, `In-Reply-To`,
 `References`, a `Re:` subject (never doubled) and the recipient: the original's `Reply-To`, or
 its sender. A reply to a message this inbox sent goes to that message's `to`, else its `cc`,
 else its `bcc` (as `bcc`), and ignores its `Reply-To`, which was addressed to those recipients.
