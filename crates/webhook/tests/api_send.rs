@@ -785,7 +785,7 @@ async fn an_expired_key_with_a_different_request_is_accepted_not_conflicted() {
 
     // An expired SendKey for "key-1" tied to a different request than the one
     // we are about to send, carrying the ids a live replay would have returned.
-    let key_hash = format!("{:x}", Sha256::digest(b"key-1"));
+    let key_hash = base16ct::lower::encode_string(&Sha256::digest(b"key-1"));
     let expired_key = SendKey {
         key_hash: key_hash.clone(),
         inbox_id: InboxId::new(TEST_INBOX),
@@ -842,7 +842,7 @@ async fn an_expired_key_reused_with_the_same_request_is_a_fresh_send() {
     // Expire the recorded key in place, keeping its `request_hash` so the next
     // request is byte-for-byte the same one the original answered — the case
     // that used to replay the old ids and now must not.
-    let key_hash = format!("{:x}", Sha256::digest(b"key-1"));
+    let key_hash = base16ct::lower::encode_string(&Sha256::digest(b"key-1"));
     let mut existing = h
         .state
         .mailbox

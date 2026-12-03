@@ -4,10 +4,6 @@ all-features = true
 [advisories]
 yanked = "deny"
 ignore = [
-  # Marvin attack: timing sidechannel in RSA *private-key* operations. This
-  # workspace only verifies SNS signatures (public-key ops); the only private
-  # keys touched are throwaway fixtures generated inside tests.
-  { id = "RUSTSEC-2023-0071", reason = "rsa used for signature verification only; no private-key operations on secret material" },
   # chrono is unmaintained. It is in the build only as a dependency of
   # aws_lambda_events, whose DynamoDB stream record holds one chrono field
   # (ApproximateCreationDateTime) this code never reads; our own dates and

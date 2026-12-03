@@ -14,7 +14,7 @@ inclusion: auto
 
 - **Exact version pins** (`=x.y.z`) in workspace `Cargo.toml`
 - **`default-features = false`** on everything; each crate opts into only the features it uses
-- Crypto stack is version-coupled: rsa 0.9, digest 0.10, spki 0.7, x509-cert 0.2, rand 0.8 - do not bump independently
+- Crypto stack is version-coupled: rsa 0.10, digest 0.11, spki 0.8, x509-cert 0.3, rand 0.10 - do not bump independently
 - Comments in `Cargo.toml` explain each pin; read them before changing versions
 
 ## Workspace lints

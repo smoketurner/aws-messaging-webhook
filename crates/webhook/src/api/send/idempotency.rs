@@ -40,7 +40,9 @@ pub(super) fn idempotency_key_hash(headers: &HeaderMap) -> Result<Option<String>
             format!("must be 1 to {IDEMPOTENCY_KEY_MAX_BYTES} characters"),
         ));
     }
-    Ok(Some(format!("{:x}", Sha256::digest(value.as_bytes()))))
+    Ok(Some(base16ct::lower::encode_string(&Sha256::digest(
+        value.as_bytes(),
+    ))))
 }
 
 /// A fingerprint of what a request asked for, so the same key presented with
@@ -63,7 +65,7 @@ pub(super) fn fingerprint(
         .map(|attachment| {
             let source = match &attachment.source {
                 AttachmentSource::Inline(bytes) => {
-                    serde_json::json!({ "sha256": format!("{:x}", Sha256::digest(bytes)) })
+                    serde_json::json!({ "sha256": base16ct::lower::encode_string(&Sha256::digest(bytes)) })
                 }
                 AttachmentSource::Url(url) => serde_json::json!({ "url": url.as_str() }),
             };
@@ -91,7 +93,7 @@ pub(super) fn fingerprint(
         "headers": send.headers,
         "attachments": attachments,
     });
-    format!("{:x}", Sha256::digest(canonical.to_string().as_bytes()))
+    base16ct::lower::encode_string(&Sha256::digest(canonical.to_string().as_bytes()))
 }
 
 /// What a live `Idempotency-Key` recorded: the original ids when `request_hash`

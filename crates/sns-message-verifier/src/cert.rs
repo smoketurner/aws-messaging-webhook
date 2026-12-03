@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 use std::time::SystemTime;
 
-use rsa::RsaPublicKey;
+use rsa::PublicKey;
 use rsa::pkcs8::DecodePublicKey;
 use url::Url;
 use x509_cert::Certificate;
@@ -115,7 +115,7 @@ fn is_sns_host(host: &str) -> bool {
 pub(crate) async fn fetch_and_parse(
     client: &reqwest::Client,
     url: &Url,
-) -> Result<RsaPublicKey, VerifyError> {
+) -> Result<PublicKey, VerifyError> {
     let mut response = client.get(url.clone()).send().await?.error_for_status()?;
     // Enforce the size cap while streaming so a malicious or misbehaving cert
     // server can't OOM the function by returning a huge body — checking after
@@ -135,11 +135,11 @@ pub(crate) async fn fetch_and_parse(
 /// Parses a PEM certificate, checks its validity window, and extracts the RSA
 /// public key. No chain-to-CA verification is performed — the URL policy in
 /// [`validate_cert_url`] is the trust anchor, matching AWS's own validators.
-pub(crate) fn parse_cert_pem(pem: &[u8]) -> Result<RsaPublicKey, VerifyError> {
+pub(crate) fn parse_cert_pem(pem: &[u8]) -> Result<PublicKey, VerifyError> {
     let cert = Certificate::from_pem(pem)
         .map_err(|e| VerifyError::CertParse(format!("not a PEM certificate: {e}")))?;
 
-    let validity = &cert.tbs_certificate.validity;
+    let validity = &cert.tbs_certificate().validity();
     let now = SystemTime::now();
     let not_before = validity.not_before.to_system_time();
     let not_after = validity.not_after.to_system_time();
@@ -148,11 +148,11 @@ pub(crate) fn parse_cert_pem(pem: &[u8]) -> Result<RsaPublicKey, VerifyError> {
     }
 
     let spki_der = cert
-        .tbs_certificate
-        .subject_public_key_info
+        .tbs_certificate()
+        .subject_public_key_info()
         .to_der()
         .map_err(|e| VerifyError::CertParse(format!("invalid SubjectPublicKeyInfo: {e}")))?;
-    RsaPublicKey::from_public_key_der(&spki_der)
+    PublicKey::from_public_key_der(&spki_der)
         .map_err(|e| VerifyError::CertParse(format!("not an RSA public key: {e}")))
 }
 
@@ -161,11 +161,11 @@ pub(crate) fn parse_cert_pem(pem: &[u8]) -> Result<RsaPublicKey, VerifyError> {
 /// is hours in a Lambda sandbox versus years of cert validity.
 #[derive(Default)]
 pub(crate) struct CertCache {
-    keys: RwLock<HashMap<String, Arc<RsaPublicKey>>>,
+    keys: RwLock<HashMap<String, Arc<PublicKey>>>,
 }
 
 impl CertCache {
-    pub(crate) fn get(&self, url: &str) -> Option<Arc<RsaPublicKey>> {
+    pub(crate) fn get(&self, url: &str) -> Option<Arc<PublicKey>> {
         let Ok(keys) = self.keys.read() else {
             tracing::warn!("certificate cache lock poisoned; treating as a cache miss");
             return None;
@@ -173,7 +173,7 @@ impl CertCache {
         keys.get(url).cloned()
     }
 
-    pub(crate) fn insert(&self, url: String, key: Arc<RsaPublicKey>) {
+    pub(crate) fn insert(&self, url: String, key: Arc<PublicKey>) {
         let Ok(mut keys) = self.keys.write() else {
             tracing::warn!("certificate cache lock poisoned; skipping cache insert");
             return;

@@ -295,8 +295,8 @@ mod tests {
     const KEY: &str = "am_test_key";
     /// `sha256("am_test_key")`, the value an operator would store.
     fn document_for(key: &str, id: &str) -> String {
-        let digest = Sha256::digest(key.as_bytes());
-        format!(r#"{{"keys":[{{"id":"{id}","sha256":"{digest:x}"}}]}}"#)
+        let digest = base16ct::lower::encode_string(&Sha256::digest(key.as_bytes()));
+        format!(r#"{{"keys":[{{"id":"{id}","sha256":"{digest}"}}]}}"#)
     }
 
     struct FakeSource {

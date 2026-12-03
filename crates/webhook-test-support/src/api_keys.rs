@@ -37,8 +37,8 @@ impl FakeApiKeys {
         let entries: Vec<String> = keys
             .iter()
             .map(|(key, id)| {
-                let digest = Sha256::digest(key.as_bytes());
-                format!(r#"{{"id":"{id}","sha256":"{digest:x}"}}"#)
+                let digest = base16ct::lower::encode_string(&Sha256::digest(key.as_bytes()));
+                format!(r#"{{"id":"{id}","sha256":"{digest}"}}"#)
             })
             .collect();
         let document = format!(r#"{{"keys":[{}]}}"#, entries.join(","));
