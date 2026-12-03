@@ -37,6 +37,7 @@ absolute-paths-allowed-crates = [
     "aws_sdk_ssm",
     "aws_smithy_types",
     "axum",
+    "base16ct",
     "base64",
     "bytes",
     "jiff",

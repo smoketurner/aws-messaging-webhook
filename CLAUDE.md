@@ -214,9 +214,10 @@ it that this code never reads; `deny.toml` bans it for everything else. `jiff` i
 Four pins are not free to move, and a bump that ignores them fails to resolve or reintroduces
 an advisory:
 
-- **The crypto stack is version-coupled.** rsa 0.9 speaks digest 0.10 / spki 0.7, so sha1 and
-  sha2 stay on 0.10.x and x509-cert on 0.2.x — the 0.11 / 0.3 releases are trait-incompatible.
-  rand stays on 0.8, the last line implementing the rand_core 0.6 traits rsa 0.9 needs.
+- **The crypto stack is version-coupled.** rsa 0.10 speaks digest 0.11 / spki 0.8 / signature 3
+  and rand_core 0.10, so sha1 and sha2 stay on 0.11.x, x509-cert on 0.3.x and rand on 0.10.x;
+  move them as a set. digest 0.11 output no longer implements `LowerHex`, so a hex digest is
+  `base16ct::lower::encode_string`, not `format!("{:x}", ...)`.
 - **`aws-sdk-s3`, `aws-sdk-ssm`, and `aws-smithy-types` move together.** Bump them as a set;
   check with `cargo tree`/`cargo deny` before moving any of the three.
 - **Defaults off on the AWS SDKs** drops the legacy rustls 0.21 connector
@@ -224,7 +225,7 @@ an advisory:
 - **`mail-builder`'s `gethostname` feature stays off**: `Message-ID` is minted from the message
   id, never from the host.
 
-`[profile.dev.package]` optimizes rsa and num-bigint-dig because test harnesses generate a
+`[profile.dev.package]` optimizes rsa, crypto-bigint and crypto-primes because test harnesses generate a
 2048-bit RSA key per harness, which takes seconds unoptimized. `[profile.release]` deliberately
 omits `panic = "abort"` (lambda_runtime turns an unwound handler panic into a 502 and keeps the
 sandbox warm) and `opt-level = "z"` (per-message RSA verification and JSON parsing are billed

@@ -11,17 +11,17 @@ publish = false
 [features]
 # Throwaway keys, self-signed certs, and envelope signing for tests of code
 # that consumes this crate. Never enable in production builds.
-test-fixtures = ["dep:rand", "rsa/sha1", "rsa/sha2", "x509-cert/builder"]
+test-fixtures = ["dep:rand", "x509-cert/builder"]
 
 [dependencies]
 base64 = { workspace = true, features = ["std"] }
-rand = { workspace = true, features = ["std", "std_rng"], optional = true }
+rand = { workspace = true, features = ["thread_rng"], optional = true }
 reqwest = { workspace = true, features = ["rustls"] }
-rsa = { workspace = true, features = ["std"] }
+rsa = { workspace = true, features = ["encoding", "pkcs1v15", "std"] }
 serde = { workspace = true, features = ["std", "derive"] }
 serde_json = { workspace = true, features = ["std"] }
-sha1 = { workspace = true, features = ["std", "oid"] }
-sha2 = { workspace = true, features = ["std", "oid"] }
+sha1 = { workspace = true, features = ["oid"] }
+sha2 = { workspace = true, features = ["oid"] }
 thiserror = { workspace = true, features = ["std"] }
 tracing = { workspace = true, features = ["std"] }
 url = { workspace = true, features = ["std"] }

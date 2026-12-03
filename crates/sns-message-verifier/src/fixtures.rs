@@ -14,13 +14,14 @@ use std::time::{Duration, SystemTime};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use rsa::pkcs8::EncodePublicKey;
 use rsa::signature::{SignatureEncoding, Signer};
 use serde_json::{Value, json};
 use sha1::Sha1;
 use sha2::Sha256;
-use x509_cert::builder::{Builder, CertificateBuilder, Profile};
+use x509_cert::builder::profile::cabf::Root;
+use x509_cert::builder::{Builder, CertificateBuilder};
 use x509_cert::der::EncodePem;
 use x509_cert::name::Name;
 use x509_cert::serial_number::SerialNumber;
@@ -31,7 +32,7 @@ use crate::canonical::build_string_to_sign;
 use crate::envelope::SnsEnvelope;
 
 pub struct SnsFixture {
-    pub private_key: RsaPrivateKey,
+    pub private_key: PrivateKey,
     pub cert_pem: String,
 }
 
@@ -49,10 +50,10 @@ impl SnsFixture {
         let not_after = SystemTime::now()
             .checked_sub(Duration::from_hours(1))
             .unwrap();
-        Self::with_validity(Validity {
-            not_before: Time::try_from(not_before).unwrap(),
-            not_after: Time::try_from(not_after).unwrap(),
-        })
+        Self::with_validity(Validity::new(
+            Time::try_from(not_before).unwrap(),
+            Time::try_from(not_after).unwrap(),
+        ))
     }
 
     #[must_use]
@@ -63,29 +64,29 @@ impl SnsFixture {
         let not_after = SystemTime::now()
             .checked_add(Duration::from_hours(2))
             .unwrap();
-        Self::with_validity(Validity {
-            not_before: Time::try_from(not_before).unwrap(),
-            not_after: Time::try_from(not_after).unwrap(),
-        })
+        Self::with_validity(Validity::new(
+            Time::try_from(not_before).unwrap(),
+            Time::try_from(not_after).unwrap(),
+        ))
     }
 
     fn with_validity(validity: Validity) -> Self {
-        let mut rng = rand::thread_rng();
-        let private_key = RsaPrivateKey::new(&mut rng, 2048).unwrap();
+        let mut rng = rand::rng();
+        let private_key = PrivateKey::new(&mut rng, 2048).unwrap();
 
         let public_key_der = private_key.to_public_key().to_public_key_der().unwrap();
         let spki = SubjectPublicKeyInfoOwned::try_from(public_key_der.as_bytes()).unwrap();
         let signer = rsa::pkcs1v15::SigningKey::<Sha256>::new(private_key.clone());
-        let builder = CertificateBuilder::new(
-            Profile::Root,
-            SerialNumber::from(1u32),
-            validity,
-            Name::from_str("CN=sns-message-verifier test").unwrap(),
-            spki,
-            &signer,
+        let profile = Root::new(
+            false,
+            Name::from_str("CN=sns-message-verifier test,O=sns-message-verifier,C=US").unwrap(),
         )
         .unwrap();
-        let cert = builder.build::<rsa::pkcs1v15::Signature>().unwrap();
+        let builder =
+            CertificateBuilder::new(profile, SerialNumber::from(1u32), validity, spki).unwrap();
+        let cert = builder
+            .build::<_, rsa::pkcs1v15::Signature>(&signer)
+            .unwrap();
         let cert_pem = cert.to_pem(x509_cert::der::pem::LineEnding::LF).unwrap();
 
         Self {
