@@ -3,13 +3,7 @@ all-features = true
 
 [advisories]
 yanked = "deny"
-ignore = [
-  # chrono is unmaintained. It is in the build only as a dependency of
-  # aws_lambda_events, whose DynamoDB stream record holds one chrono field
-  # (ApproximateCreationDateTime) this code never reads; our own dates and
-  # times are jiff, and `bans` keeps any other crate from depending on it.
-  { id = "RUSTSEC-2026-0543", reason = "chrono reaches the build only through aws_lambda_events' stream types; no code here uses it" },
-]
+ignore = []
 
 [licenses]
 allow = [
