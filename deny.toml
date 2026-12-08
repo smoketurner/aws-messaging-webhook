@@ -3,7 +3,18 @@ all-features = true
 
 [advisories]
 yanked = "deny"
-ignore = []
+# Stated, not defaulted: cargo-deny's default scope for unmaintained crates
+# differs between versions (the whole graph in CI's pinned 0.20, direct
+# dependencies only in later releases), and the ignore below is only
+# "encountered" under the whole-graph scope.
+unmaintained = "all"
+ignore = [
+  # chrono is unmaintained. It is in the build only as a dependency of
+  # aws_lambda_events, whose DynamoDB stream record holds one chrono field
+  # (ApproximateCreationDateTime) this code never reads; our own dates and
+  # times are jiff, and `bans` keeps any other crate from depending on it.
+  { id = "RUSTSEC-2026-0543", reason = "chrono reaches the build only through aws_lambda_events' stream types; no code here uses it" },
+]
 
 [licenses]
 allow = [

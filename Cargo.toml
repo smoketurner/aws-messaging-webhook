@@ -17,15 +17,15 @@ repository = "https://github.com/smoketurner/aws-messaging-webhook"
 
 [workspace.dependencies]
 anyhow = { version = "=1.0.105", default-features = false }
-aws-config = { version = "=1.13.4", default-features = false }
+aws-config = { version = "=1.14.0", default-features = false }
 aws-messaging-webhook = { path = "crates/webhook" }
-aws-sdk-dynamodb = { version = "=1.141.0", default-features = false }
-aws-sdk-eventbridge = { version = "=1.131.0", default-features = false }
-aws-sdk-pinpointsmsvoicev2 = { version = "=1.138.0", default-features = false }
-aws-sdk-s3 = { version = "=1.163.0", default-features = false }
-aws-sdk-sesv2 = { version = "=1.150.0", default-features = false }
-aws-sdk-ssm = { version = "=1.140.0", default-features = false }
-aws-smithy-types = { version = "=1.9.5", default-features = false }
+aws-sdk-dynamodb = { version = "=1.142.0", default-features = false }
+aws-sdk-eventbridge = { version = "=1.132.0", default-features = false }
+aws-sdk-pinpointsmsvoicev2 = { version = "=1.139.0", default-features = false }
+aws-sdk-s3 = { version = "=1.164.0", default-features = false }
+aws-sdk-sesv2 = { version = "=1.151.0", default-features = false }
+aws-sdk-ssm = { version = "=1.141.0", default-features = false }
+aws-smithy-types = { version = "=1.10.0", default-features = false }
 aws_lambda_events = { version = "=1.2.1", default-features = false }
 axum = { version = "=0.8.9", default-features = false }
 base16ct = { version = "=1.0.0", default-features = false }
@@ -44,9 +44,9 @@ proptest = { version = "=1.12.0", default-features = false }
 rand = { version = "=0.10.4", default-features = false }
 reqwest = { version = "=0.13.5", default-features = false }
 rsa = { version = "=0.10.0", default-features = false }
-serde = { version = "=1.0.229", default-features = false }
+serde = { version = "=1.0.230", default-features = false }
 serde_dynamo = { version = "=4.3.0", default-features = false }
-serde_json = { version = "=1.0.154", default-features = false }
+serde_json = { version = "=1.0.157", default-features = false }
 sha1 = { version = "=0.11.0", default-features = false }
 sha2 = { version = "=0.11.3", default-features = false }
 sns-message-verifier = { path = "crates/sns-message-verifier" }
