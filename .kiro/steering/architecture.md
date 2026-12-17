@@ -46,7 +46,7 @@ Five workspace crates; dependency direction is `aws-messaging-webhook` -> `mailb
 
 Single table with two item types sharing the same partition key:
 - **Event items** - `pk = MSG#<messageId>`, `sk = EVT#<timestamp>#<snsMessageId>`: raw body, parse metadata, TTL; each insert is what the stream relay publishes
-- **Aggregate item** - same `pk`, `sk = AGG`: current_status, first/last_event_at, open_count, click_count, bot_open_count, bot_click_count (opens/clicks SES flags isBotEvent=Likely), bounce_type. A stream MODIFY that transitions `current_status` is what the relay turns into a `message.status.changed` event
+- **Aggregate item** - same `pk`, `sk = AGG`: current_status, first/last_event_at, open_count, click_count, bot_open_count, bot_click_count (opens/clicks SES flags isBotEvent=Likely), bounce_type, bounce_sub_type. A stream MODIFY that transitions `current_status` is what the relay turns into a `message.status.changed` event
 
 ## Consumer read access
 

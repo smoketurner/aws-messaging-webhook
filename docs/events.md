@@ -57,6 +57,7 @@ Opens and clicks only bump counts and don't fire it.
   "status": {
     "current": "delivered",   // bounced | complained | failed | received | sent | …
     "bounceType": "…",         // on a bounce
+    "bounceSubType": "…",      // when the bounce carried one
     "firstEventAt": "…", "lastEventAt": "…",
     "openCount": 0, "clickCount": 0,
     "botOpenCount": 0, "botClickCount": 0

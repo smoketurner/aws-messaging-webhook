@@ -44,6 +44,9 @@ pub enum Label {
     Delivered,
     /// It bounced.
     Bounced,
+    /// It reached the recipient's provider, which answered with an
+    /// automatic reply such as an out-of-office notice.
+    AutoReplied,
     /// The recipient reported it as spam.
     Complained,
     /// SES refused it outright.
@@ -67,7 +70,7 @@ pub struct InvalidLabel;
 impl Label {
     /// Every system label: each variant but [`Label::User`]. A new variant
     /// goes here too, or [`Label::parse`] reads its string as a user label.
-    pub const SYSTEM: [Self; 12] = [
+    pub const SYSTEM: [Self; 13] = [
         Self::Received,
         Self::Sent,
         Self::Queued,
@@ -77,6 +80,7 @@ impl Label {
         Self::Unauthenticated,
         Self::Delivered,
         Self::Bounced,
+        Self::AutoReplied,
         Self::Complained,
         Self::Rejected,
         Self::Opened,
@@ -118,6 +122,7 @@ impl Label {
             Self::Unauthenticated => "unauthenticated",
             Self::Delivered => "delivered",
             Self::Bounced => "bounced",
+            Self::AutoReplied => "auto_replied",
             Self::Complained => "complained",
             Self::Rejected => "rejected",
             Self::Opened => "opened",
@@ -139,6 +144,7 @@ impl Label {
             | Self::Unauthenticated
             | Self::Delivered
             | Self::Bounced
+            | Self::AutoReplied
             | Self::Complained
             | Self::Rejected
             | Self::Opened => true,
@@ -159,6 +165,7 @@ impl Label {
             | Self::Unauthenticated
             | Self::Delivered
             | Self::Bounced
+            | Self::AutoReplied
             | Self::Complained
             | Self::Rejected
             | Self::Opened => true,
@@ -350,6 +357,7 @@ mod tests {
         assert!(Label::Received.is_reserved());
         assert!(Label::Sent.is_reserved());
         assert!(Label::Delivered.is_reserved());
+        assert!(Label::AutoReplied.is_reserved());
     }
 
     #[test]

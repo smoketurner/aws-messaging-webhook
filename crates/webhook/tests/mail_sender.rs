@@ -801,6 +801,69 @@ async fn an_ses_delivery_event_labels_the_message_it_belongs_to() {
     assert!(message.labels.contains(&Label::Sent));
 }
 
+/// An out-of-office reply arrives as a `Bounce`, but the message reached
+/// the recipient: it is labelled `auto_replied`, never `bounced`, and
+/// suppresses nobody.
+#[tokio::test]
+async fn an_auto_reply_is_not_labelled_as_a_bounce() {
+    let h = api_harness().await;
+    let message_id = queued(&h, &body()).await;
+    handle_send(&h.state, &message_id, deadline())
+        .await
+        .unwrap();
+    let bounce = |sub_type: &str, ses_message_id: &str| {
+        json!({
+            "eventType": "Bounce",
+            "mail": { "messageId": ses_message_id },
+            "bounce": {
+                "bounceType": "Transient",
+                "bounceSubType": sub_type,
+                "bouncedRecipients": [{ "emailAddress": "away@example.net" }],
+            },
+        })
+    };
+    let inner = bounce("AutoReply", &format!("ses-{message_id}"));
+    let body = webhook_test_support::wrapped(&h, &inner);
+
+    let status =
+        webhook_test_support::post(Arc::clone(&h.state), "/webhooks/ses/events", &body).await;
+
+    assert_eq!(status, StatusCode::OK);
+    let labels = |h: &Harness| {
+        let state = Arc::clone(&h.state);
+        let message_id = message_id.clone();
+        async move {
+            state
+                .mailbox
+                .get_message(
+                    &InboxId::new(TEST_INBOX),
+                    &MessageId::new(message_id.as_str()),
+                )
+                .await
+                .unwrap()
+                .unwrap()
+                .labels
+        }
+    };
+    let after_auto_reply = labels(&h).await;
+    assert!(
+        after_auto_reply.contains(&Label::AutoReplied),
+        "{after_auto_reply:?}"
+    );
+    assert!(
+        !after_auto_reply.contains(&Label::Bounced),
+        "{after_auto_reply:?}"
+    );
+    let suppressed = h.calls().iter().any(|call| call.starts_with("suppress"));
+    assert!(!suppressed, "an automatic reply suppresses nobody");
+
+    // Any other transient bounce is still a bounce.
+    let inner = bounce("MailboxFull", &format!("ses-{message_id}"));
+    let body = webhook_test_support::wrapped(&h, &inner);
+    webhook_test_support::post(Arc::clone(&h.state), "/webhooks/ses/events", &body).await;
+    assert!(labels(&h).await.contains(&Label::Bounced));
+}
+
 #[tokio::test]
 async fn events_for_mail_this_service_did_not_send_are_ignored() {
     // Most events on a shared configuration set are for other senders.

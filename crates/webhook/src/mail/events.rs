@@ -599,6 +599,32 @@ mod tests {
         );
     }
 
+    /// SES reports an automatic reply as a bounce, and so does the mailbox
+    /// event: the reference schema has no event of its own for one, and the
+    /// sub-type is what tells a consumer the message arrived.
+    #[test]
+    fn an_auto_reply_publishes_as_a_bounce_naming_its_sub_type() {
+        let event = build_ses_event(
+            &ses(&json!({
+                "eventType": "Bounce",
+                "mail": {"messageId": "ses-1"},
+                "bounce": {
+                    "bounceType": "Transient",
+                    "bounceSubType": "AutoReply",
+                    "timestamp": "2026-01-15T09:46:00.000Z",
+                    "bouncedRecipients": [{"emailAddress": "a@example.net"}],
+                },
+            })),
+            &sent_message(),
+            "sns-1",
+            NOTIFIED_AT,
+        )
+        .expect("a bounce event");
+        assert_eq!(event.detail_type, "message.bounced");
+        assert_eq!(event.detail["bounce"]["type"], "Transient");
+        assert_eq!(event.detail["bounce"]["sub_type"], "AutoReply");
+    }
+
     #[test]
     fn a_bounce_builds_the_bounce_payload() {
         let event = build_ses_event(

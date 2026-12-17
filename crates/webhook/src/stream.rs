@@ -525,6 +525,11 @@ async fn publish_status_changed<B: Backend>(
     );
     insert_opt(
         &mut status,
+        "bounceSubType",
+        image_str(new_image, "bounce_sub_type"),
+    );
+    insert_opt(
+        &mut status,
         "firstEventAt",
         image_str(new_image, "first_event_at"),
     );

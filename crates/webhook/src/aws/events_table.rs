@@ -4,6 +4,7 @@
 use anyhow::{Context as _, anyhow};
 use aws_sdk_dynamodb::error::SdkError;
 use aws_sdk_dynamodb::operation::transact_write_items::TransactWriteItemsError;
+use aws_sdk_dynamodb::types::builders::UpdateBuilder;
 use aws_sdk_dynamodb::types::{AttributeValue, Put, TransactWriteItem, Update};
 use aws_smithy_types::Blob;
 use aws_smithy_types::error::display::DisplayErrorContext;
@@ -127,6 +128,28 @@ fn status_if_unset(clauses: &mut Vec<&'static str>, status: AggregateStatus) -> 
     AttributeValue::S(status.as_str().to_owned())
 }
 
+/// The clauses recording what kind of bounce this was. The sub-type
+/// describes this bounce's type, so one bounce never leaves another's
+/// sub-type beside its own type: the caller removes it when this bounce
+/// carries none.
+fn record_bounce(
+    mut builder: UpdateBuilder,
+    clauses: &mut Vec<&'static str>,
+    bounce: &SesBounce,
+) -> UpdateBuilder {
+    clauses.push("bounce_type = :bounce_type");
+    builder = builder.expression_attribute_values(
+        ":bounce_type",
+        AttributeValue::S(bounce.bounce_type.as_str().to_owned()),
+    );
+    if let Some(sub_type) = &bounce.bounce_sub_type {
+        clauses.push("bounce_sub_type = :bounce_sub_type");
+        builder = builder
+            .expression_attribute_values(":bounce_sub_type", AttributeValue::S(sub_type.clone()));
+    }
+    builder
+}
+
 /// The aggregate projection applied atomically with the event put. The base
 /// expression maintains first/last timestamps; per-event clauses materialize
 /// the message's current state (status transitions, open/click counts).
@@ -142,6 +165,7 @@ fn aggregate_update(
         "expires_at = :expires",
     ];
     let mut add_clause = None;
+    let mut remove_clause = None;
     let mut builder = Update::builder()
         .table_name(table_name)
         .key(
@@ -193,11 +217,10 @@ fn aggregate_update(
             SesEventKind::Bounce => {
                 let permanent = event.bounce.as_ref().is_some_and(SesBounce::is_permanent);
                 if let Some(bounce) = &event.bounce {
-                    set_clauses.push("bounce_type = :bounce_type");
-                    builder = builder.expression_attribute_values(
-                        ":bounce_type",
-                        AttributeValue::S(bounce.bounce_type.as_str().to_owned()),
-                    );
+                    builder = record_bounce(builder, &mut set_clauses, bounce);
+                    if bounce.bounce_sub_type.is_none() {
+                        remove_clause = Some("bounce_sub_type");
+                    }
                 }
                 // Only a permanent bounce is terminal — matching the
                 // suppression action. A transient bounce is retryable, so it
@@ -249,6 +272,10 @@ fn aggregate_update(
     }
 
     let mut expression = format!("SET {}", set_clauses.join(", "));
+    if let Some(remove) = remove_clause {
+        expression.push_str(" REMOVE ");
+        expression.push_str(remove);
+    }
     if let Some(add) = add_clause {
         expression.push_str(" ADD ");
         expression.push_str(add);
@@ -579,6 +606,32 @@ mod tests {
         assert!(expr.contains("bounce_type = :bounce_type"));
         assert!(!expr.contains("current_status"));
         assert!(!keys.contains(&":status".to_owned()));
+    }
+
+    #[test]
+    fn a_bounce_records_its_sub_type_beside_its_type() {
+        // An automatic reply is a transient bounce: it records what it was
+        // and leaves the status alone.
+        let (expr, keys) = expression_for(
+            r#"{"eventType":"Bounce",
+                "bounce":{"bounceType":"Transient","bounceSubType":"AutoReply","bouncedRecipients":[]},
+                "mail":{"messageId":"m"}}"#,
+        );
+        assert!(expr.contains("bounce_sub_type = :bounce_sub_type"));
+        assert!(keys.contains(&":bounce_sub_type".to_owned()));
+        assert!(!expr.contains("REMOVE"));
+        assert!(!expr.contains("current_status"));
+    }
+
+    #[test]
+    fn a_bounce_without_a_sub_type_clears_an_earlier_one() {
+        let (expr, keys) = expression_for(
+            r#"{"eventType":"Bounce","bounce":{"bounceType":"Permanent","bouncedRecipients":[]},
+                "mail":{"messageId":"m"}}"#,
+        );
+        assert!(expr.contains(" REMOVE bounce_sub_type"));
+        assert!(!keys.contains(&":bounce_sub_type".to_owned()));
+        assert!(expr.starts_with("SET "));
     }
 
     #[test]
