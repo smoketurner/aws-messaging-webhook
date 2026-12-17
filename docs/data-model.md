@@ -6,7 +6,7 @@ The events table (output `TableName`) holds two items per message key. The mail 
 | Item | `pk` | `sk` | Holds | TTL |
 |---|---|---|---|---|
 | Event | `MSG#<messageId>` | `EVT#<timestamp>#<snsMessageId>` | Raw body as received, parse metadata | `pRawEventRetentionDays` (30) |
-| Summary | `MSG#<messageId>` | `AGG` | `current_status`, first/last event time, open and click counts and times, bot open and click counts, `bounce_type` | `pAggregateRetentionDays` (365) |
+| Summary | `MSG#<messageId>` | `AGG` | `current_status`, first/last event time, open and click counts and times, bot open and click counts, `bounce_type`, `bounce_sub_type` | `pAggregateRetentionDays` (365) |
 
 - **Full history:** `Query` on `pk`.
 - **Current state:** `GetItem` on `pk` and `sk = AGG`.

@@ -81,6 +81,10 @@ Every object carries `inbox_id`, `thread_id`, `message_id` and `timestamp`, plus
 | `reject` | `reason`. `timestamp` is when SNS published the notification |
 | `open` | Identifiers and `timestamp` only |
 
+An automatic reply (an out-of-office notice, say) is a `message.bounced` event with `type`
+`Transient` and `sub_type` `AutoReply`, because SES reports it as a bounce. The message arrived:
+it is labelled `auto_replied`, not `bounced`.
+
 One event publishes per SES notification. A bounce reported in two notifications publishes two
 `message.bounced` events, and every open publishes `message.opened`. SES events for mail this
 service didn't send publish nothing.

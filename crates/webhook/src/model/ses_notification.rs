@@ -35,6 +35,24 @@ pub struct SesNotification {
     pub click: Option<SesEngagement>,
 }
 
+impl SesNotification {
+    /// The mailbox label this event records on the message it belongs to.
+    ///
+    /// The kind decides it, with one exception: SES reports an automatic
+    /// reply (an out-of-office notice, say) as a `Bounce`, but the message
+    /// reached the recipient's provider, so it is labelled
+    /// [`Label::AutoReplied`] and not [`Label::Bounced`].
+    #[must_use]
+    pub fn mailbox_label(&self) -> Option<Label> {
+        if self.kind == SesEventKind::Bounce
+            && self.bounce.as_ref().is_some_and(SesBounce::is_auto_reply)
+        {
+            return Some(Label::AutoReplied);
+        }
+        self.kind.mailbox_label()
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SesMail {
@@ -112,7 +130,19 @@ impl SesBounce {
             BounceType::Undetermined | BounceType::Transient | BounceType::Other(_) => false,
         }
     }
+
+    /// Whether SES identified this bounce as an automatic response: the
+    /// `Transient` / `AutoReply` pair. The message reached the recipient's
+    /// mail server, and SES leaves it out of the account's bounce rate.
+    #[must_use]
+    pub(crate) fn is_auto_reply(&self) -> bool {
+        self.bounce_type == BounceType::Transient
+            && self.bounce_sub_type.as_deref() == Some(AUTO_REPLY_SUB_TYPE)
+    }
 }
+
+/// The `bounceSubType` SES gives an automatic response.
+const AUTO_REPLY_SUB_TYPE: &str = "AutoReply";
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -280,13 +310,14 @@ impl SesEventKind {
         }
     }
 
-    /// The mailbox label this kind records on the message it belongs to.
+    /// The mailbox label this kind records on the message it belongs to,
+    /// before [`SesNotification::mailbox_label`] looks at the event itself.
     ///
     /// `Send` is deliberately absent: the sender already marks the message
     /// sent, and a `Send` event arriving afterwards would say nothing new.
     /// `Click` has no mailbox label in the vocabulary this service uses.
     #[must_use]
-    pub fn mailbox_label(&self) -> Option<Label> {
+    fn mailbox_label(&self) -> Option<Label> {
         match self {
             Self::Delivery => Some(Label::Delivered),
             Self::Bounce => Some(Label::Bounced),
@@ -636,6 +667,36 @@ mod tests {
             assert_eq!(
                 serde_json::to_value(&flag).unwrap(),
                 serde_json::json!(wire)
+            );
+        }
+    }
+
+    #[test]
+    fn an_auto_reply_is_labelled_as_one_and_not_as_a_bounce() {
+        let event = |bounce: &str| -> SesNotification {
+            serde_json::from_str(&format!(
+                r#"{{"eventType":"Bounce","bounce":{bounce},"mail":{{"messageId":"m"}}}}"#
+            ))
+            .unwrap()
+        };
+        let auto_reply = event(r#"{"bounceType":"Transient","bounceSubType":"AutoReply"}"#);
+        assert_eq!(auto_reply.mailbox_label(), Some(Label::AutoReplied));
+        assert!(!auto_reply.bounce.unwrap().is_permanent());
+
+        // Every other bounce, and the sub-type under any other type, is
+        // still a bounce.
+        for bounce in [
+            r#"{"bounceType":"Transient","bounceSubType":"General"}"#,
+            r#"{"bounceType":"Transient","bounceSubType":"MailboxFull"}"#,
+            r#"{"bounceType":"Transient"}"#,
+            r#"{"bounceType":"Permanent","bounceSubType":"General"}"#,
+            r#"{"bounceType":"Permanent","bounceSubType":"AutoReply"}"#,
+            r#"{"bounceType":"Transient","bounceSubType":"autoreply"}"#,
+        ] {
+            assert_eq!(
+                event(bounce).mailbox_label(),
+                Some(Label::Bounced),
+                "{bounce}"
             );
         }
     }

@@ -101,5 +101,11 @@ compressed responses. Fetched bytes are kept, so a retried send reuses them.
 
 ### Delivery status
 
-SES events add these labels to a sent message: `delivered`, `bounced`, `complained`, `rejected`
-and `opened`. Labels are added, never removed, because events arrive out of order.
+SES events add these labels to a sent message: `delivered`, `bounced`, `auto_replied`,
+`complained`, `rejected` and `opened`. Labels are added, never removed, because events arrive
+out of order.
+
+`auto_replied` means the recipient's provider answered with an automatic reply, such as an
+out-of-office notice. SES reports one as a `Transient` bounce with sub-type `AutoReply`, but the
+message arrived, so it gets this label and not `bounced`. The reply's text isn't available: it
+goes to SES, not to the inbox.

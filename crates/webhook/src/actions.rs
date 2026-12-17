@@ -240,7 +240,7 @@ async fn apply_delivery_label<B: Backend>(
     if state.config.mail.is_none() {
         return Ok(false);
     }
-    let label = event.kind.mailbox_label();
+    let label = event.mailbox_label();
     // The message id the sender tagged the mail with, when this event can
     // stand as proof that SES accepted it.
     let tagged = event
