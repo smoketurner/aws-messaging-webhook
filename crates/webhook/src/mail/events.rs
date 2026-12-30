@@ -852,7 +852,7 @@ mod tests {
     }
 
     proptest! {
-        /// For any html/text length, the built entry (detail + detail_type +
+        /// For any html/text length, the built entry (detail + `detail_type` +
         /// source) must stay under the `PutEvents` cap — the same guarantee
         /// `publish.rs::build_outbound` gives the SMS/SES pipeline.
         #[test]
