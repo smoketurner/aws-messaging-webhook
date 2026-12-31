@@ -91,7 +91,12 @@ const NORMALIZED_CONTENT_TYPE_MAX_BYTES: usize = 127;
 /// `raw` at all — a permanent ingest failure, since a retry would parse the
 /// same bytes.
 pub fn parse_inbound(raw: &[u8]) -> Result<ParsedInbound, ParseError> {
+    // The parser's default 1 MiB cap on a header block skips the field that
+    // crosses it and every later one, `Content-Type` included. SES already
+    // bounds the message and each kept value is capped below, so no block is
+    // cut; the parser's limits on header and value counts still apply.
     let parsed = MessageParser::default()
+        .max_header_size(raw.len())
         .parse(raw)
         .ok_or(ParseError::Malformed)?;
 

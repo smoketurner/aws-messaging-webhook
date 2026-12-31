@@ -104,6 +104,18 @@ pub(crate) fn attachment_disposition(filename: Option<&str>) -> String {
     format!("attachment; filename=\"{name}\"")
 }
 
+#[derive(Debug, thiserror::Error)]
+pub enum ObjectError {
+    #[error("object not found")]
+    NotFound,
+    #[error("object too large ({size} bytes)")]
+    TooLarge { size: u64 },
+    #[error("transient object store error")]
+    Transient(#[source] anyhow::Error),
+    #[error("permanent object store error")]
+    Permanent(#[source] anyhow::Error),
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,16 +171,4 @@ mod tests {
         let value = attachment_disposition(Some(&"x".repeat(1000)));
         assert!(value.len() < 200, "{}", value.len());
     }
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum ObjectError {
-    #[error("object not found")]
-    NotFound,
-    #[error("object too large ({size} bytes)")]
-    TooLarge { size: u64 },
-    #[error("transient object store error")]
-    Transient(#[source] anyhow::Error),
-    #[error("permanent object store error")]
-    Permanent(#[source] anyhow::Error),
 }

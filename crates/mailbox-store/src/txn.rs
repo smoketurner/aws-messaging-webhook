@@ -460,7 +460,7 @@ mod tests {
 
     proptest! {
         /// Over random role layouts (with and without an idempotency-key op)
-        /// and random reason vectors: KeyExists only from a failed key check,
+        /// and random reason vectors: `KeyExists` only from a failed key check,
         /// Duplicate only from a NotExists-conditioned op, a definite outcome
         /// always beats Retry, and everything else falls through to Permanent.
         #[test]
